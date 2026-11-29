@@ -18,6 +18,16 @@ spring:
       # 本机 Redis 若开启 requirepass，可在环境变量或此处填写
       password: ${SPRING_DATA_REDIS_PASSWORD:}
       timeout: 2s
+  rabbitmq:
+    host: ${SPRING_RABBITMQ_HOST:127.0.0.1}
+    # IDE 本地：compose 默认把 AMQP 映到 5673，避免占本机 5672
+    port: ${SPRING_RABBITMQ_PORT:5673}
+    username: ${SPRING_RABBITMQ_USERNAME:guest}
+    password: ${SPRING_RABBITMQ_PASSWORD:guest}
+    listener:
+      simple:
+        # 故意失败消息不无限重投
+        default-requeue-rejected: false
   cloud:
     nacos:
       discovery:
@@ -37,6 +47,9 @@ spring:
     # Redis 追踪：造数要看见 GET/SET/HGET 等命令分布，成功也上报
     redis-tracing-enabled: true
     redis-slow-threshold-ms: 0
+    # Rabbit 消费追踪（需 Agent ≥ 0.8.0-SNAPSHOT）
+    rabbit-tracing-enabled: true
+    rabbit-slow-threshold-ms: 0
     micrometer-enabled: true
     diagnostic-logs: true
     jvm-metrics:

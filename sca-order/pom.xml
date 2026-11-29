@@ -47,6 +47,12 @@
             <scope>test</scope>
         </dependency>
 
+        <!-- Rabbit 生产端追踪造数 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-amqp</artifactId>
+        </dependency>
+
         <!-- Spring Insight -->
         <dependency>
             <groupId>io.github.iweidujiang</groupId>

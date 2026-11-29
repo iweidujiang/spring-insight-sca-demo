@@ -5,6 +5,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import java.util.Map;
+
 /**
  * 调用用户服务（sca-user），路径与 {@code UserController} 一致。
  */
@@ -51,4 +53,8 @@ public interface UserFeignClient {
     /** Redis 错误造数（WRONGTYPE） */
     @GetMapping("/user/redis/error")
     String redisError(@RequestParam(value = "key", defaultValue = "wrongtype") String key);
+
+    /** Rabbit 最近成功消费（sca-user Listener） */
+    @GetMapping("/user/rabbit/recent")
+    Map<String, Object> rabbitRecent();
 }

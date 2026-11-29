@@ -1,6 +1,12 @@
 spring:
   application:
     name: sca-order
+  rabbitmq:
+    host: ${SPRING_RABBITMQ_HOST:127.0.0.1}
+    # IDE 本地：compose 默认把 AMQP 映到 5673，避免占本机 5672
+    port: ${SPRING_RABBITMQ_PORT:5673}
+    username: ${SPRING_RABBITMQ_USERNAME:guest}
+    password: ${SPRING_RABBITMQ_PASSWORD:guest}
   cloud:
     nacos:
       discovery:
@@ -17,6 +23,9 @@ spring:
     sample-rate: 1.0
     http-tracing-enabled: true
     context-propagation-enabled: true
+    # Rabbit 生产追踪（需 Agent ≥ 0.8.0-SNAPSHOT）
+    rabbit-tracing-enabled: true
+    rabbit-slow-threshold-ms: 0
     micrometer-enabled: true
     diagnostic-logs: true
     jvm-metrics:

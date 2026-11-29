@@ -39,6 +39,23 @@ services:
       - "${REDIS_HOST_PORT:-6380}:6379"
     networks: [demo-net]
 
+  # 避免与共享网络上其它 rabbitmq 撞名；宿主机默认 5673→5672
+  sca-demo-rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: sca-demo-rabbitmq
+    ports:
+      - "${RABBITMQ_HOST_PORT:-5673}:5672"
+      - "${RABBITMQ_MGMT_HOST_PORT:-15673}:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: ${SPRING_RABBITMQ_USERNAME:-guest}
+      RABBITMQ_DEFAULT_PASS: ${SPRING_RABBITMQ_PASSWORD:-guest}
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks: [demo-net]
+
   sca-product:
     build:
       <<: *service-build
@@ -76,11 +93,15 @@ services:
       <<: *sca-env
       SPRING_DATA_REDIS_HOST: sca-demo-redis
       SPRING_DATA_REDIS_PORT: "6379"
+      SPRING_RABBITMQ_HOST: sca-demo-rabbitmq
+      SPRING_RABBITMQ_PORT: "5672"
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
       sca-demo-redis:
         condition: service_started
+      sca-demo-rabbitmq:
+        condition: service_healthy
       sca-loyalty:
         condition: service_started
     networks: [demo-net]
@@ -96,9 +117,13 @@ services:
       - "${ORDER_HOST_PORT:-8081}:18081"
     environment:
       <<: *sca-env
+      SPRING_RABBITMQ_HOST: sca-demo-rabbitmq
+      SPRING_RABBITMQ_PORT: "5672"
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
+      sca-demo-rabbitmq:
+        condition: service_healthy
       sca-user:
         condition: service_started
       sca-product:

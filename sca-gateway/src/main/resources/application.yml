@@ -26,6 +26,10 @@ spring:
               uri: lb://sca-order
               predicates:
                 - Path=/call-redis-**
+            - id: order-call-rabbit
+              uri: lb://sca-order
+              predicates:
+                - Path=/call-rabbit-**
             - id: insight-alert-webhook
               uri: lb://sca-order
               predicates:

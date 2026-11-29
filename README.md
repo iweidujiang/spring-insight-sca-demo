@@ -42,7 +42,7 @@ docker run --rm -p 9966:9966 \
 
 > 开发测 JVM 曲线时请用本机 `compose.dev.yaml` 起的 Server SNAPSHOT（含 JVM 接收接口），不要用过旧的 GHCR tag。
 
-4. 业务侧解析 `spring-insight-agent-starter:0.7.1-SNAPSHOT`（与 Insight `agent.version` 对齐）。SNAPSHOT 需先本地 install：
+4. 业务侧解析 `spring-insight-agent-starter:0.8.0-SNAPSHOT`（与 Insight `agent.version` 对齐；含 Rabbit 生产/消费追踪）。SNAPSHOT 需先本地 install：
 
 ```powershell
 cd D:/a-github-project/spring-insight
@@ -120,6 +120,8 @@ docker compose --env-file .env --env-file .env.ports --profile traffic up -d
 | JDBC 快查询 | `curl "http://localhost:8080/call-jdbc-fast"`（默认阈值下无 JDBC Span） |
 | Redis 多命令 | `curl "http://localhost:8080/call-redis-mix"`（order→user Redis；亦支持 `/order/redis-mix`） |
 | Redis GET / SET / HGET | `curl "http://localhost:8080/call-redis-get"` 等；错误：`/call-redis-error` |
+| Rabbit 生产+消费 | `curl "http://localhost:8080/call-rabbit-roundtrip"`（order 生产 → user Listener；同 Trace） |
+| Rabbit 仅生产 / 错误消费 | `/call-rabbit-publish`、`/call-rabbit-error` |
 | 告警 Webhook 收件箱 | `POST /insight-alert/webhook`（网关或 order）；查看：`curl http://localhost:8080/insight-alert/recent` |
 | 外部 Nacos | http://localhost:38848/nacos |
 
@@ -133,7 +135,7 @@ curl -sS "http://localhost:9966/api/v1/ui/dependencies"
 
 ### JDBC 追踪（sca-user 内置 H2）
 
-本工程父 POM `spring.insight.agent.version=0.7.1-SNAPSHOT`；**sca-user** 开启：
+本工程父 POM `spring.insight.agent.version=0.8.0-SNAPSHOT`；**sca-user** 开启：
 
 ```yaml
 spring.insight.jdbc-tracing-enabled: true
@@ -177,6 +179,27 @@ IDE 本地默认连 `127.0.0.1:6379`；若本机 Redis 有密码，设环境变�
 约 5 秒后打开控制台 **缓存** 页：KPI 有数据，「按命令」可见 GET/SET/HGET 分布。  
 快捷脚本：`scripts/redis-verify.ps1`。
 
+### Rabbit 追踪（order 生产 → user 消费）
+
+**sca-order** / **sca-user** 依赖 `spring-boot-starter-amqp`，并开启：
+
+```yaml
+spring.insight.rabbit-tracing-enabled: true
+spring.insight.rabbit-slow-threshold-ms: 0   # 生产成功也上报；消费入口始终尝试上报
+```
+
+Compose 服务名为 **`sca-demo-rabbitmq`**（宿主机默认 `5673→5672`，管理台 `15673→15672`）。容器内 order/user 连 `sca-demo-rabbitmq:5672`。  
+IDE 本地默认连 `127.0.0.1:5673`（与 compose 映射一致）；也可只起 Rabbit：`docker compose up -d sca-demo-rabbitmq`。
+
+| 场景 | 命令 | 期望 |
+|------|------|------|
+| 生产+消费同 Trace | `curl "http://localhost:8080/call-rabbit-roundtrip"` | order：`CLIENT`/`RABBITMQ`；user：`CONSUMER`/`RABBITMQ`；**同一 TraceId**；响应 `consumed=true` |
+| 仅生产 | `curl "http://localhost:8080/call-rabbit-publish"` | order CLIENT；稍后 user CONSUMER；可查 `curl …/user/rabbit/recent` |
+| 消费失败 | `curl "http://localhost:8080/call-rabbit-error"` | user CONSUMER 为 ERROR / `RABBIT_ERROR` |
+
+约 5 秒后在控制台链路详情中打开该 HTTP 请求对应 Trace，应能看到生产 CLIENT 与消费 CONSUMER。  
+快捷脚本：`scripts/rabbit-verify.ps1`。
+
 ## 端口
 
 | 服务 | 宿主机默认 | 环境变量 | 说明 |
@@ -185,6 +208,7 @@ IDE 本地默认连 `127.0.0.1:6379`；若本机 Redis 有密码，设环境变�
 | sca-gateway | 8080 | `GATEWAY_HOST_PORT` | 业务入口 |
 | sca-order | 8081 | `ORDER_HOST_PORT` | 可直连 |
 | sca-demo-redis | 6380 | `REDIS_HOST_PORT` | 容器内 6379、无密码；宿主机默认 6380 |
+| sca-demo-rabbitmq | 5673 / 15673 | `RABBITMQ_HOST_PORT` / `RABBITMQ_MGMT_HOST_PORT` | AMQP / 管理台；容器内 5672、15672 |
 | nacos-standalone（外部） | 38848 等 | — | 本机自行维护 |
 
 容器内端口不变（gateway `18080`、order `18081` 等）；仅映射到本机的端口可换。
@@ -216,7 +240,7 @@ curl -s "http://localhost:8081/actuator/prometheus" | Select-String "spring_insi
 <dependency>
   <groupId>io.github.iweidujiang</groupId>
   <artifactId>spring-insight-agent-starter</artifactId>
-  <version>0.7.1-SNAPSHOT</version>
+  <version>0.8.0-SNAPSHOT</version>
 </dependency>
 ```
 
@@ -227,7 +251,8 @@ spring:
   insight:
     server-url: http://localhost:9966
     # Docker profile 默认 host.docker.internal:9966，可由 INSIGHT_SERVER_URL 覆盖
-    # JDBC / Redis 追踪仅需在真正访问库/缓存的服务打开（本工程为 sca-user）
+    # JDBC / Redis / Rabbit 追踪在真正访问库/缓存/MQ 的服务打开（本工程 user + order）
+    rabbit-tracing-enabled: true   # order 生产、user 消费；默认关，Demo 已开
     jvm-metrics:
       enabled: true   # 上报堆/GC/线程；服务详情页可看曲线
 ```
@@ -254,12 +279,15 @@ curl "http://localhost:8080/order/create?userId=1&productId=1"
 curl "http://localhost:8080/order/ping-rt?productId=1"
 curl "http://localhost:8080/call-jdbc-slow?ms=600"
 curl "http://localhost:8080/call-redis-mix"
+curl "http://localhost:8080/call-rabbit-roundtrip"
 ```
 
 5. **控制台核对**：打开 http://localhost:9966/  
    - 仪表盘 / 拓扑有 `sca-order`、`sca-user` 等  
    - 链路列表能打开瀑布  
    - **缓存**页「按命令」可见 GET / SET / HGET 等（需 Redis 已起）  
+   - Rabbit roundtrip 对应 Trace 含 order `CLIENT` 与 user `CONSUMER`（需 RabbitMQ 已起）  
+
 6. **JVM 曲线**（需 `jvm-metrics.enabled=true`，本工程各服务已开）：  
    - 控制台进入 **服务详情**（如 `sca-order`）  
    - 应看到「JVM 运行时」堆 / GC / 线程图  
