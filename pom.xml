@@ -31,9 +31,8 @@
         <spring.boot.version>3.5.9</spring.boot.version>
         <spring.cloud.version>2025.0.0</spring.cloud.version>
         <spring.cloud.alibaba.version>2025.0.0.0</spring.cloud.alibaba.version>
-        <!-- 本地联调：先在 spring-insight 仓 mvn install 本号 Agent（与 insight agent.version 对齐） -->
-        <!-- 本地联调：含 Rabbit 生产/消费追踪；先在 spring-insight 仓 install 本号 Agent -->
-        <spring.insight.agent.version>0.8.0-SNAPSHOT</spring.insight.agent.version>
+        <!-- 本地联调：与 spring-insight 的 agent.version 对齐；SNAPSHOT 先在本仓 mvn install -->
+        <spring.insight.agent.version>0.8.1-SNAPSHOT</spring.insight.agent.version>
     </properties>
 
     <dependencyManagement>

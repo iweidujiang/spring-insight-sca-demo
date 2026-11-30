@@ -47,7 +47,7 @@ spring:
     # Redis 追踪：造数要看见 GET/SET/HGET 等命令分布，成功也上报
     redis-tracing-enabled: true
     redis-slow-threshold-ms: 0
-    # Rabbit 消费追踪（需 Agent ≥ 0.8.0-SNAPSHOT）
+    # Rabbit 消费追踪（需 Agent ≥ 0.8.0）
     rabbit-tracing-enabled: true
     rabbit-slow-threshold-ms: 0
     micrometer-enabled: true

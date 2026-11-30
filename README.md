@@ -42,7 +42,7 @@ docker run --rm -p 9966:9966 \
 
 > 开发测 JVM 曲线时请用本机 `compose.dev.yaml` 起的 Server SNAPSHOT（含 JVM 接收接口），不要用过旧的 GHCR tag。
 
-4. 业务侧解析 `spring-insight-agent-starter:0.8.0-SNAPSHOT`（与 Insight `agent.version` 对齐；含 Rabbit 生产/消费追踪）。SNAPSHOT 需先本地 install：
+4. 业务侧解析 `spring-insight-agent-starter:0.8.1-SNAPSHOT`（与 Insight `agent.version` 对齐；含 Rabbit 生产/消费追踪）。SNAPSHOT 需先本地 install：
 
 ```powershell
 cd D:/a-github-project/spring-insight
@@ -135,7 +135,7 @@ curl -sS "http://localhost:9966/api/v1/ui/dependencies"
 
 ### JDBC 追踪（sca-user 内置 H2）
 
-本工程父 POM `spring.insight.agent.version=0.8.0-SNAPSHOT`；**sca-user** 开启：
+本工程父 POM `spring.insight.agent.version=0.8.1-SNAPSHOT`；**sca-user** 开启：
 
 ```yaml
 spring.insight.jdbc-tracing-enabled: true
@@ -240,7 +240,7 @@ curl -s "http://localhost:8081/actuator/prometheus" | Select-String "spring_insi
 <dependency>
   <groupId>io.github.iweidujiang</groupId>
   <artifactId>spring-insight-agent-starter</artifactId>
-  <version>0.8.0-SNAPSHOT</version>
+  <version>0.8.1-SNAPSHOT</version>
 </dependency>
 ```
 

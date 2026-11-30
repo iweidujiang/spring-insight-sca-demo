@@ -23,7 +23,7 @@ spring:
     sample-rate: 1.0
     http-tracing-enabled: true
     context-propagation-enabled: true
-    # Rabbit 生产追踪（需 Agent ≥ 0.8.0-SNAPSHOT）
+    # Rabbit 生产追踪（需 Agent ≥ 0.8.0）
     rabbit-tracing-enabled: true
     rabbit-slow-threshold-ms: 0
     micrometer-enabled: true
