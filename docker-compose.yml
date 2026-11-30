@@ -41,7 +41,7 @@ services:
 
   # 避免与共享网络上其它 rabbitmq 撞名；宿主机默认 5673→5672
   sca-demo-rabbitmq:
-    image: rabbitmq:3.13-management-alpine
+    image: rabbitmq:4.4.1
     container_name: sca-demo-rabbitmq
     ports:
       - "${RABBITMQ_HOST_PORT:-5673}:5672"
