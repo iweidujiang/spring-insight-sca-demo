@@ -197,7 +197,14 @@ IDE 本地默认连 `127.0.0.1:5673`（与 compose 映射一致）；也可只�
 | 仅生产 | `curl "http://localhost:8080/call-rabbit-publish"` | order CLIENT；稍后 user CONSUMER；可查 `curl …/user/rabbit/recent` |
 | 消费失败 | `curl "http://localhost:8080/call-rabbit-error"` | user CONSUMER 为 ERROR / `RABBIT_ERROR` |
 
-约 5 秒后在控制台链路详情中打开该 HTTP 请求对应 Trace，应能看到生产 CLIENT 与消费 CONSUMER。  
+约 5 秒后在 **insight-server（建议 ≥ 2.2.0-SNAPSHOT / 发版后的 2.2.0）** 控制台核对：
+
+| 位置 | 期望 |
+|------|------|
+| **拓扑** | 交换机 / 队列为菱形「消息」节点；发布 / 消费为虚线边（不是普通服务胶囊） |
+| **消息** | KPI 有 Span；「按目的地 / 按操作」与最近列表有数据；可点样例链路 |
+| **链路详情** | 该 HTTP Trace 含 order `CLIENT`/`RABBITMQ` 与 user `CONSUMER`/`RABBITMQ`（同 TraceId）；选中消息 Span 可「同类消息」跳回消息页 |
+
 快捷脚本：`scripts/rabbit-verify.ps1`。
 
 ## 端口
@@ -286,7 +293,8 @@ curl "http://localhost:8080/call-rabbit-roundtrip"
    - 仪表盘 / 拓扑有 `sca-order`、`sca-user` 等  
    - 链路列表能打开瀑布  
    - **缓存**页「按命令」可见 GET / SET / HGET 等（需 Redis 已起）  
-   - Rabbit roundtrip 对应 Trace 含 order `CLIENT` 与 user `CONSUMER`（需 RabbitMQ 已起）  
+   - **消息**页有 Rabbit KPI / 按目的地；**拓扑**见菱形消息节点（需 RabbitMQ 已起，Server 含消息观测）  
+   - Rabbit roundtrip 对应 Trace 含 order `CLIENT` 与 user `CONSUMER`（同 TraceId）  
 
 6. **JVM 曲线**（需 `jvm-metrics.enabled=true`，本工程各服务已开）：  
    - 控制台进入 **服务详情**（如 `sca-order`）  
