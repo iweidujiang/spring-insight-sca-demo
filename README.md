@@ -23,7 +23,6 @@
 **开发联调（测本机改过的 Server / sqlite）：** 在 `spring-insight` 仓库根目录：
 
 ```bash
-cd D:/a-github-project/spring-insight
 mvn -pl insight-server -am package -DskipTests
 docker compose -f compose.dev.yaml up -d --build
 # 可选：$env:INSIGHT_STORAGE_MODE="file"|"memory"|"sqlite"
@@ -45,7 +44,7 @@ docker run --rm -p 9966:9966 \
 4. 业务侧解析 `spring-insight-agent-starter:0.8.1-SNAPSHOT`（与 Insight `agent.version` 对齐；含 Rabbit 生产/消费追踪）。SNAPSHOT 需先本地 install：
 
 ```powershell
-cd D:/a-github-project/spring-insight
+# 在 spring-insight 仓库根目录执行
 git checkout main
 mvn -pl spring-insight-agent-starter -am install "-DskipTests" "-Dskip.ui=true"
 ```
@@ -67,7 +66,7 @@ cp .env.example .env
 | `DOCKER_NETWORK` | 与 Nacos 相同的外部网络（默认 `my-network`） |
 | `NACOS_SERVER_ADDR` | 容器内地址（默认 `nacos-standalone:8848`） |
 
-> Windows 路径建议用正斜杠，例如 `D:/Java/mvn_repo`。  
+> Windows 路径建议用正斜杠，例如 `D:/path/to/m2`。  
 > 若把 Server 容器加入同一 Docker 网并命名为 `insight-server`，可设 `INSIGHT_SERVER_URL=http://insight-server:9966`。
 
 ## 一键启动（Docker）
@@ -112,17 +111,17 @@ docker compose --env-file .env --env-file .env.ports --profile traffic up -d
 |------|-----|
 | **Insight 控制台**（外部） | http://localhost:9966/ |
 | 业务网关 | http://localhost:8080/ |
-| 造数 | `curl "http://localhost:8080/order/create?userId=1&productId=1"` |
-| RestTemplate 造数 | `curl "http://localhost:8080/order/ping-rt?productId=1"`（CLIENT `component=RestTemplate`，`remoteService=sca-product`） |
-| RestClient 造数 | `curl "http://localhost:8080/order/ping-rc?productId=1"`（CLIENT `component=RestClient`；直连时 remoteService 为 host） |
-| JDBC 慢查询 | `curl "http://localhost:8080/call-jdbc-slow?ms=600"`（order→user H2；亦支持 `/order/jdbc-slow`） |
-| JDBC 错误 | `curl "http://localhost:8080/call-jdbc-error"`（亦支持 `/order/jdbc-error`） |
-| JDBC 快查询 | `curl "http://localhost:8080/call-jdbc-fast"`（默认阈值下无 JDBC Span） |
-| Redis 多命令 | `curl "http://localhost:8080/call-redis-mix"`（order→user Redis；亦支持 `/order/redis-mix`） |
-| Redis GET / SET / HGET | `curl "http://localhost:8080/call-redis-get"` 等；错误：`/call-redis-error` |
-| Rabbit 生产+消费 | `curl "http://localhost:8080/call-rabbit-roundtrip"`（order 生产 → user Listener；同 Trace） |
-| Rabbit 仅生产 / 错误消费 | `/call-rabbit-publish`、`/call-rabbit-error` |
-| 告警 Webhook 收件箱 | `POST /insight-alert/webhook`（网关或 order）；查看：`curl http://localhost:8080/insight-alert/recent` |
+| 造数 | http://localhost:8080/order/create?userId=1&productId=1 |
+| RestTemplate 造数 | http://localhost:8080/order/ping-rt?productId=1 （CLIENT `component=RestTemplate`，`remoteService=sca-product`） |
+| RestClient 造数 | http://localhost:8080/order/ping-rc?productId=1 （CLIENT `component=RestClient`；直连时 remoteService 为 host） |
+| JDBC 慢查询 | http://localhost:8080/call-jdbc-slow?ms=600 （order→user H2；亦支持 `/order/jdbc-slow`） |
+| JDBC 错误 | http://localhost:8080/call-jdbc-error （亦支持 `/order/jdbc-error`） |
+| JDBC 快查询 | http://localhost:8080/call-jdbc-fast （默认阈值下无 JDBC Span） |
+| Redis 多命令 | http://localhost:8080/call-redis-mix （order→user Redis；亦支持 `/order/redis-mix`） |
+| Redis GET / SET / HGET | http://localhost:8080/call-redis-get 等；错误：http://localhost:8080/call-redis-error |
+| Rabbit 生产+消费 | http://localhost:8080/call-rabbit-roundtrip （order 生产 → user Listener；同 Trace） |
+| Rabbit 仅生产 / 错误消费 | http://localhost:8080/call-rabbit-publish 、http://localhost:8080/call-rabbit-error |
+| 告警 Webhook 收件箱 | http://localhost:8080/insight-alert/webhook （网关或 order，POST）；查看：http://localhost:8080/insight-alert/recent |
 | 外部 Nacos | http://localhost:38848/nacos |
 
 ```bash
@@ -144,11 +143,11 @@ spring.insight.jdbc-slow-threshold-ms: 500
 
 种子表 `demo_item`（widget-a/b/c，stock 100/50/0）。推荐经网关→order→user，便于看完整瀑布：
 
-| 场景 | 命令 | 期望（user 侧） |
+| 场景 | 地址 | 期望（user 侧） |
 |------|------|----------------|
-| 慢 SQL | `curl "http://localhost:8080/call-jdbc-slow?ms=600"` | CLIENT/`JDBC`，耗时 ≥600ms，`db.slow=true` |
-| 错误 | `curl "http://localhost:8080/call-jdbc-error"` | JDBC Span `ERROR` / `SQL_ERROR` |
-| 快 SELECT | `curl "http://localhost:8080/call-jdbc-fast"` | **无** JDBC Span（成功且 &lt;500ms） |
+| 慢 SQL | http://localhost:8080/call-jdbc-slow?ms=600 | CLIENT/`JDBC`，耗时 ≥600ms，`db.slow=true` |
+| 错误 | http://localhost:8080/call-jdbc-error | JDBC Span `ERROR` / `SQL_ERROR` |
+| 快 SELECT | http://localhost:8080/call-jdbc-fast | **无** JDBC Span（成功且 &lt;500ms） |
 
 也可直连 user：`http://localhost:18083/user/jdbc/slow`（IDE 启动时端口）或 Docker 映射后的 order 端口下同路径。  
 成功全报：user yml 设 `jdbc-slow-threshold-ms: 0` 后重启再打 `/jdbc-fast`。
@@ -168,13 +167,13 @@ spring.insight.redis-slow-threshold-ms: 0   # 造数时成功命令也上报，�
 Compose 服务名为 **`sca-demo-redis`**（宿主机默认 `6380→6379`，避免占本机 6379，也避免与共享网络上其它 `redis` 撞名）。容器内 sca-user 连 `sca-demo-redis:6379`（无密码）。  
 IDE 本地默认连 `127.0.0.1:6379`；若本机 Redis 有密码，设环境变量 `SPRING_DATA_REDIS_PASSWORD`。
 
-| 场景 | 命令 | 期望（user 侧） |
+| 场景 | 地址 | 期望（user 侧） |
 |------|------|----------------|
-| 多命令 | `curl "http://localhost:8080/call-redis-mix"` | SET / GET / HSET / HGET / INCR / DEL 等多条 REDIS Span |
-| GET | `curl "http://localhost:8080/call-redis-get"` | REDIS GET |
-| SET | `curl "http://localhost:8080/call-redis-set"` | REDIS SET |
-| HGET | `curl "http://localhost:8080/call-redis-hget"` | HSET + HGET |
-| 错误 | `curl "http://localhost:8080/call-redis-error"` | HGET WRONGTYPE → ERROR |
+| 多命令 | http://localhost:8080/call-redis-mix | SET / GET / HSET / HGET / INCR / DEL 等多条 REDIS Span |
+| GET | http://localhost:8080/call-redis-get | REDIS GET |
+| SET | http://localhost:8080/call-redis-set | REDIS SET |
+| HGET | http://localhost:8080/call-redis-hget | HSET + HGET |
+| 错误 | http://localhost:8080/call-redis-error | HGET WRONGTYPE → ERROR |
 
 约 5 秒后打开控制台 **缓存** 页：KPI 有数据，「按命令」可见 GET/SET/HGET 分布。  
 快捷脚本：`scripts/redis-verify.ps1`。
@@ -191,17 +190,17 @@ spring.insight.rabbit-slow-threshold-ms: 0   # 生产成功也上报；消费入
 Compose 服务名为 **`sca-demo-rabbitmq`**（宿主机默认 `5673→5672`，管理台 `15673→15672`）。容器内 order/user 连 `sca-demo-rabbitmq:5672`。  
 IDE 本地默认连 `127.0.0.1:5673`（与 compose 映射一致）；也可只起 Rabbit：`docker compose up -d sca-demo-rabbitmq`。
 
-| 场景 | 命令 | 期望 |
+| 场景 | 地址 | 期望 |
 |------|------|------|
-| 生产+消费同 Trace | `curl "http://localhost:8080/call-rabbit-roundtrip"` | order：`CLIENT`/`RABBITMQ`；user：`CONSUMER`/`RABBITMQ`；**同一 TraceId**；响应 `consumed=true` |
-| 仅生产 | `curl "http://localhost:8080/call-rabbit-publish"` | order CLIENT；稍后 user CONSUMER；可查 `curl …/user/rabbit/recent` |
-| 消费失败 | `curl "http://localhost:8080/call-rabbit-error"` | user CONSUMER 为 ERROR / `RABBIT_ERROR` |
+| 生产+消费同 Trace | http://localhost:8080/call-rabbit-roundtrip | order：`CLIENT`/`RABBITMQ`；user：`CONSUMER`/`RABBITMQ`；**同一 TraceId**；响应 `consumed=true` |
+| 仅生产 | http://localhost:8080/call-rabbit-publish | order CLIENT；稍后 user CONSUMER；可查 http://localhost:8080/user/rabbit/recent |
+| 消费失败 | http://localhost:8080/call-rabbit-error | user CONSUMER 为 ERROR / `RABBIT_ERROR` |
 
 约 5 秒后在 **insight-server（建议 ≥ 2.2.0-SNAPSHOT / 发版后的 2.2.0）** 控制台核对：
 
 | 位置 | 期望 |
 |------|------|
-| **拓扑** | 交换机 / 队列为菱形「消息」节点；发布 / 消费为虚线边（不是普通服务胶囊） |
+| **拓扑** | 只有业务服务；交换机 / 队列不出现在图上 |
 | **消息** | KPI 有 Span；「按目的地 / 按操作」与最近列表有数据；可点样例链路 |
 | **链路详情** | 该 HTTP Trace 含 order `CLIENT`/`RABBITMQ` 与 user `CONSUMER`/`RABBITMQ`（同 TraceId）；选中消息 Span 可「同类消息」跳回消息页 |
 
@@ -226,15 +225,16 @@ IDE 本地默认连 `127.0.0.1:5673`（与 compose 映射一致）；也可只�
 2. 单独启动 Insight（Docker 或 `java -jar`，端口 9966）  
 3. 确保本机 Nacos 已映射到 `127.0.0.1:38848`  
 4. 再启动本工程各模块：loyalty → product → user → order → gateway  
-5. 造数：`curl "http://localhost:18080/order/create?userId=1&productId=1"`  
+5. 造数：http://localhost:18080/order/create?userId=1&productId=1  
 6. 打开 http://localhost:9966/
 
 ### 验证 Insight ↔ Micrometer（sca-order）
 
 `sca-order` 已加 `actuator` + `micrometer-registry-prometheus`。
 
+造数：http://localhost:8080/order/create?userId=1&productId=1
+
 ```powershell
-curl "http://localhost:8080/order/create?userId=1&productId=1"
 curl -s "http://localhost:8081/actuator/prometheus" | Select-String "spring_insight"
 ```
 
@@ -271,8 +271,9 @@ spring:
 1. **安装本地 Agent**（见上文 `mvn … install`，版本与父 POM `spring.insight.agent.version` 一致）。  
 2. **启动 Server**（含 JVM 接收）：
 
+在 `spring-insight` 仓库根目录：
+
 ```powershell
-cd D:\a-github-project\spring-insight
 mvn -pl insight-server -am package "-DskipTests"
 docker compose -f compose.dev.yaml up -d --build
 curl -sS http://localhost:9966/api/v1/health
@@ -281,19 +282,17 @@ curl -sS http://localhost:9966/api/v1/health
 3. **启动 Demo**（Nacos 已就绪）：IDE 按 loyalty → product → user → order → gateway，或 `.\scripts\docker-up.ps1 -Build`。  
 4. **造流量**（约等 5～10 秒让 Agent 批量上报）：
 
-```powershell
-curl "http://localhost:8080/order/create?userId=1&productId=1"
-curl "http://localhost:8080/order/ping-rt?productId=1"
-curl "http://localhost:8080/call-jdbc-slow?ms=600"
-curl "http://localhost:8080/call-redis-mix"
-curl "http://localhost:8080/call-rabbit-roundtrip"
-```
+- http://localhost:8080/order/create?userId=1&productId=1
+- http://localhost:8080/order/ping-rt?productId=1
+- http://localhost:8080/call-jdbc-slow?ms=600
+- http://localhost:8080/call-redis-mix
+- http://localhost:8080/call-rabbit-roundtrip
 
 5. **控制台核对**：打开 http://localhost:9966/  
    - 仪表盘 / 拓扑有 `sca-order`、`sca-user` 等  
    - 链路列表能打开瀑布  
    - **缓存**页「按命令」可见 GET / SET / HGET 等（需 Redis 已起）  
-   - **消息**页有 Rabbit KPI / 按目的地；**拓扑**见菱形消息节点（需 RabbitMQ 已起，Server 含消息观测）  
+   - **消息**页有 Rabbit KPI / 按目的地（需 RabbitMQ 已起）；**拓扑**只有业务服务，不出现交换机 / 队列  
    - Rabbit roundtrip 对应 Trace 含 order `CLIENT` 与 user `CONSUMER`（同 TraceId）  
 
 6. **JVM 曲线**（需 `jvm-metrics.enabled=true`，本工程各服务已开）：  
