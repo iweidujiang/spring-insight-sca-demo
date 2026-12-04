@@ -121,6 +121,8 @@ docker compose --env-file .env --env-file .env.ports --profile traffic up -d
 | Redis GET / SET / HGET | http://localhost:8080/call-redis-get 等；错误：http://localhost:8080/call-redis-error |
 | Rabbit 生产+消费 | http://localhost:8080/call-rabbit-roundtrip （order 生产 → user Listener；同 Trace） |
 | Rabbit 仅生产 / 错误消费 | http://localhost:8080/call-rabbit-publish 、http://localhost:8080/call-rabbit-error |
+| HTTP 失败（告警造数） | http://localhost:8080/call-http-error （sca-order 500，抬高错误率） |
+| HTTP 成功（告警恢复） | http://localhost:8080/call-http-ok |
 | 告警 Webhook 收件箱 | http://localhost:8080/insight-alert/webhook （网关或 order，POST）；查看：http://localhost:8080/insight-alert/recent |
 | 外部 Nacos | http://localhost:38848/nacos |
 
@@ -205,6 +207,30 @@ IDE 本地默认连 `127.0.0.1:5673`（与 compose 映射一致）；也可只�
 | **链路详情** | 该 HTTP Trace 含 order `CLIENT`/`RABBITMQ` 与 user `CONSUMER`/`RABBITMQ`（同 TraceId）；选中消息 Span 可「同类消息」跳回消息页 |
 
 快捷脚本：`scripts/rabbit-verify.ps1`。
+
+### 告警历史造数（触发 / 恢复 / 冷却结束）
+
+父 POM 已对齐 `spring.insight.agent.version=0.8.1-SNAPSHOT`（与 spring-insight `agent.version` 一致；SNAPSHOT 先在 insight 仓 `mvn install`）。
+
+控制台「设置 → 告警」建议临时：
+
+- 指标：`error_rate`（或 `error_count`），阈值调低（如错误率 `5`、次数 `1`）
+- 冷却：`1` 分钟（测冷却结束）；测完改回日常值
+- Webhook：`http://host.docker.internal:8081/insight-alert/webhook`（Server 在 Docker、order 映射 8081 时）；本机 IDE 可写 `http://127.0.0.1:18081/insight-alert/webhook`；经网关则用 `http://127.0.0.1:8080/insight-alert/webhook`
+
+| 场景 | 地址 | 期望 |
+|------|------|------|
+| 抬高错误率 | 连续访问 http://localhost:8080/call-http-error （PowerShell 见下） | 约 1 分钟内告警扫描后出现「触发」；Webhook 收件箱有 JSON |
+| 恢复 | 停打 error，可多打几次 http://localhost:8080/call-http-ok ，再等一轮扫描 | 告警历史出现「恢复」 |
+| 冷却结束仍异常 | 触发后再持续打 error，等过冷却 | 先「冷却结束」，再第二次「触发」 |
+| 核对推送 | http://localhost:8080/insight-alert/recent | `receivedTotal` 与 `recent` 有记录 |
+
+```powershell
+# 连续造错（约 20 次）
+1..20 | ForEach-Object { try { Invoke-WebRequest "http://localhost:8080/call-http-error" -UseBasicParsing | Out-Null } catch {} ; Start-Sleep -Milliseconds 200 }
+```
+
+告警扫描默认约 60 秒一轮；造数后请稍等再刷新「运维 → 告警历史」。
 
 ## 端口
 
