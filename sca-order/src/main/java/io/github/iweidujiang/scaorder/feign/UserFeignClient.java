@@ -33,6 +33,10 @@ public interface UserFeignClient {
     @GetMapping("/user/jdbc/fast")
     String jdbcFast();
 
+    /** 带字面量的慢 SQL，用于预览打码 */
+    @GetMapping("/user/jdbc/literal")
+    String jdbcLiteral(@RequestParam(value = "name", defaultValue = "widget-a") String name);
+
     /** Redis 多命令造数（sca-user） */
     @GetMapping("/user/redis/mix")
     String redisMix(@RequestParam(value = "key", defaultValue = "mix") String key);

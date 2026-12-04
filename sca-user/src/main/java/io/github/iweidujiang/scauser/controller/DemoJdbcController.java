@@ -81,6 +81,29 @@ public class DemoJdbcController {
     }
 
     /**
+     * 带字面量的慢查询，便于核对控制台 SQL 预览打码。
+     *
+     * @param name 商品名，只保留字母数字、下划线与短横线
+     * @return 命中行与实际 SQL
+     */
+    @GetMapping("/literal")
+    public Map<String, Object> literal(@RequestParam(value = "name", defaultValue = "widget-a") String name) {
+        String safe = name == null ? "" : name.replaceAll("[^a-zA-Z0-9_-]", "");
+        if (safe.isEmpty()) {
+            safe = "widget-a";
+        }
+        jdbcTemplate.execute("CALL SLEEP_MS(600)");
+        String sql = "SELECT id, name, stock FROM demo_item WHERE name = '" + safe + "'";
+        List<Map<String, Object>> rows = jdbcTemplate.queryForList(sql);
+        Map<String, Object> body = new HashMap<>();
+        body.put("scenario", "literal");
+        body.put("sql", sql);
+        body.put("rows", rows);
+        body.put("hint", "期望 JDBC Span 的 SQL 预览把引号值和数字打成问号");
+        return body;
+    }
+
+    /**
      * 写路径：快 INSERT（默认阈值下不上报；阈值改 0 可见）。
      */
     @GetMapping("/write")

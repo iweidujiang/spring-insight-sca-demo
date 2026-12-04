@@ -56,4 +56,15 @@ public class CallJdbcController {
     public String callJdbcFast() {
         return "order-call-jdbc-fast: " + userFeignClient.jdbcFast();
     }
+
+    /**
+     * 带引号字面量的慢 SQL，便于核对预览打码。
+     *
+     * @param name 商品名
+     * @return 包装后的 user 响应
+     */
+    @GetMapping("/call-jdbc-literal")
+    public String callJdbcLiteral(@RequestParam(value = "name", defaultValue = "widget-a") String name) {
+        return "order-call-jdbc-literal: " + userFeignClient.jdbcLiteral(name);
+    }
 }

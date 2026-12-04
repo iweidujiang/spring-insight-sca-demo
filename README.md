@@ -117,6 +117,7 @@ docker compose --env-file .env --env-file .env.ports --profile traffic up -d
 | JDBC 慢查询 | http://localhost:8080/call-jdbc-slow?ms=600 （order→user H2；亦支持 `/order/jdbc-slow`） |
 | JDBC 错误 | http://localhost:8080/call-jdbc-error （亦支持 `/order/jdbc-error`） |
 | JDBC 快查询 | http://localhost:8080/call-jdbc-fast （默认阈值下无 JDBC Span） |
+| JDBC 字面量（预览打码） | http://localhost:8080/call-jdbc-literal?name=widget-a （SQL 含引号值；默认预览应显示 `?`） |
 | Redis 多命令 | http://localhost:8080/call-redis-mix （order→user Redis；亦支持 `/order/redis-mix`） |
 | Redis GET / SET / HGET | http://localhost:8080/call-redis-get 等；错误：http://localhost:8080/call-redis-error |
 | Rabbit 生产+消费 | http://localhost:8080/call-rabbit-roundtrip （order 生产 → user Listener；同 Trace） |
