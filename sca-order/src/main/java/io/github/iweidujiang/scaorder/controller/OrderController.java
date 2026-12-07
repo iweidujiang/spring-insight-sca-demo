@@ -111,6 +111,14 @@ public class OrderController {
     }
 
     /**
+     * 跨服务 MyBatis 慢查询：瀑布中的 SQL 应带 Mapper 方法名。
+     */
+    @GetMapping("/jdbc-mapper")
+    public String jdbcMapper(@RequestParam(value = "ms", defaultValue = "600") long ms) {
+        return "order-jdbc-mapper: " + userFeignClient.jdbcMapper(ms);
+    }
+
+    /**
      * 跨服务 Redis 多命令造数：order → Feign → user Redis。
      */
     @GetMapping("/redis-mix")

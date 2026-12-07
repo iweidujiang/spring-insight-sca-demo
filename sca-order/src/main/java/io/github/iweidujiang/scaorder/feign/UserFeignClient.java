@@ -37,6 +37,10 @@ public interface UserFeignClient {
     @GetMapping("/user/jdbc/literal")
     String jdbcLiteral(@RequestParam(value = "name", defaultValue = "widget-a") String name);
 
+    /** MyBatis 慢查询造数，链路带 Mapper 方法名 */
+    @GetMapping("/user/jdbc/mapper")
+    String jdbcMapper(@RequestParam(value = "ms", defaultValue = "600") long ms);
+
     /** Redis 多命令造数（sca-user） */
     @GetMapping("/user/redis/mix")
     String redisMix(@RequestParam(value = "key", defaultValue = "mix") String key);

@@ -67,4 +67,15 @@ public class CallJdbcController {
     public String callJdbcLiteral(@RequestParam(value = "name", defaultValue = "widget-a") String name) {
         return "order-call-jdbc-literal: " + userFeignClient.jdbcLiteral(name);
     }
+
+    /**
+     * 跨服务 MyBatis 慢查询：SQL 链路应带 Mapper 方法名。
+     *
+     * @param ms 休眠毫秒，默认 600
+     * @return 包装后的 user 响应
+     */
+    @GetMapping("/call-jdbc-mapper")
+    public String callJdbcMapper(@RequestParam(value = "ms", defaultValue = "600") long ms) {
+        return "order-call-jdbc-mapper: " + userFeignClient.jdbcMapper(ms);
+    }
 }

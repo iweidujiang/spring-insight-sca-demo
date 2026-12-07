@@ -41,7 +41,7 @@ docker run --rm -p 9966:9966 \
 
 > 开发测 JVM 曲线时请用本机 `compose.dev.yaml` 起的 Server SNAPSHOT（含 JVM 接收接口），不要用过旧的 GHCR tag。
 
-4. 业务侧解析 `spring-insight-agent-starter:0.8.1-SNAPSHOT`（与 Insight `agent.version` 对齐；含 Rabbit 生产/消费追踪）。SNAPSHOT 需先本地 install：
+4. 业务侧解析 `spring-insight-agent-starter:0.9.0-SNAPSHOT`（与 Insight `agent.version` 对齐；含 SQL 语句名、Rabbit 生产/消费追踪）。SNAPSHOT 需先本地 install：
 
 ```powershell
 # 在 spring-insight 仓库根目录执行
@@ -118,6 +118,7 @@ docker compose --env-file .env --env-file .env.ports --profile traffic up -d
 | JDBC 错误 | http://localhost:8080/call-jdbc-error （亦支持 `/order/jdbc-error`） |
 | JDBC 快查询 | http://localhost:8080/call-jdbc-fast （默认阈值下无 JDBC Span） |
 | JDBC 字面量（预览打码） | http://localhost:8080/call-jdbc-literal?name=widget-a （SQL 含引号值；默认预览应显示 `?`） |
+| JDBC 语句名（MyBatis） | http://localhost:8080/call-jdbc-mapper?ms=600 （亦支持 `/order/jdbc-mapper`；SQL 链路带 Mapper 方法名） |
 | Redis 多命令 | http://localhost:8080/call-redis-mix （order→user Redis；亦支持 `/order/redis-mix`） |
 | Redis GET / SET / HGET | http://localhost:8080/call-redis-get 等；错误：http://localhost:8080/call-redis-error |
 | Rabbit 生产+消费 | http://localhost:8080/call-rabbit-roundtrip （order 生产 → user Listener；同 Trace） |
@@ -137,7 +138,7 @@ curl -sS "http://localhost:9966/api/v1/ui/dependencies"
 
 ### JDBC 追踪（sca-user 内置 H2）
 
-本工程父 POM `spring.insight.agent.version=0.8.1-SNAPSHOT`；**sca-user** 开启：
+本工程父 POM `spring.insight.agent.version=0.9.0-SNAPSHOT`；**sca-user** 开启：
 
 ```yaml
 spring.insight.jdbc-tracing-enabled: true
@@ -151,6 +152,7 @@ spring.insight.jdbc-slow-threshold-ms: 500
 | 慢 SQL | http://localhost:8080/call-jdbc-slow?ms=600 | CLIENT/`JDBC`，耗时 ≥600ms，`db.slow=true` |
 | 错误 | http://localhost:8080/call-jdbc-error | JDBC Span `ERROR` / `SQL_ERROR` |
 | 快 SELECT | http://localhost:8080/call-jdbc-fast | **无** JDBC Span（成功且 &lt;500ms） |
+| MyBatis 语句名 | http://localhost:8080/call-jdbc-mapper?ms=600 | CLIENT/`JDBC`，标签 `db.mapper=DemoItemMapper.findAllSlow`，另有完整方法路径 |
 
 也可直连 user：`http://localhost:18083/user/jdbc/slow`（IDE 启动时端口）或 Docker 映射后的 order 端口下同路径。  
 成功全报：user yml 设 `jdbc-slow-threshold-ms: 0` 后重启再打 `/jdbc-fast`。
@@ -211,7 +213,7 @@ IDE 本地默认连 `127.0.0.1:5673`（与 compose 映射一致）；也可只�
 
 ### 告警历史造数（触发 / 恢复 / 冷却结束）
 
-父 POM 已对齐 `spring.insight.agent.version=0.8.1-SNAPSHOT`（与 spring-insight `agent.version` 一致；SNAPSHOT 先在 insight 仓 `mvn install`）。
+父 POM 已对齐 `spring.insight.agent.version=0.9.0-SNAPSHOT`（与 spring-insight `agent.version` 一致；SNAPSHOT 先在 insight 仓 `mvn install`）。
 
 控制台「设置 → 告警」建议临时：
 
@@ -274,7 +276,7 @@ curl -s "http://localhost:8081/actuator/prometheus" | Select-String "spring_insi
 <dependency>
   <groupId>io.github.iweidujiang</groupId>
   <artifactId>spring-insight-agent-starter</artifactId>
-  <version>0.8.1-SNAPSHOT</version>
+  <version>0.9.0-SNAPSHOT</version>
 </dependency>
 ```
 
@@ -312,6 +314,7 @@ curl -sS http://localhost:9966/api/v1/health
 - http://localhost:8080/order/create?userId=1&productId=1
 - http://localhost:8080/order/ping-rt?productId=1
 - http://localhost:8080/call-jdbc-slow?ms=600
+- http://localhost:8080/call-jdbc-mapper?ms=600
 - http://localhost:8080/call-redis-mix
 - http://localhost:8080/call-rabbit-roundtrip
 

@@ -18,4 +18,17 @@ public final class DemoH2Functions {
     public static void sleepMs(long millis) throws InterruptedException {
         Thread.sleep(Math.max(0L, millis));
     }
+
+    /**
+     * 可写进 SELECT 的休眠，返回休眠毫秒，便于一条 MyBatis 语句自己变慢。
+     *
+     * @param millis 休眠毫秒
+     * @return 实际休眠毫秒
+     * @throws InterruptedException 中断
+     */
+    public static int sleepMsInt(int millis) throws InterruptedException {
+        int wait = Math.max(0, millis);
+        Thread.sleep(wait);
+        return wait;
+    }
 }

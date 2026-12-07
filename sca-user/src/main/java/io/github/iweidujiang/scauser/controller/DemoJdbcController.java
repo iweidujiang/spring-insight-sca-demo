@@ -1,5 +1,6 @@
 package io.github.iweidujiang.scauser.controller;
 
+import io.github.iweidujiang.scauser.jdbc.DemoItemMapper;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -24,9 +25,11 @@ import java.util.Map;
 public class DemoJdbcController {
 
     private final JdbcTemplate jdbcTemplate;
+    private final DemoItemMapper demoItemMapper;
 
-    public DemoJdbcController(JdbcTemplate jdbcTemplate) {
+    public DemoJdbcController(JdbcTemplate jdbcTemplate, DemoItemMapper demoItemMapper) {
         this.jdbcTemplate = jdbcTemplate;
+        this.demoItemMapper = demoItemMapper;
     }
 
     /**
@@ -100,6 +103,24 @@ public class DemoJdbcController {
         body.put("sql", sql);
         body.put("rows", rows);
         body.put("hint", "期望 JDBC Span 的 SQL 预览把引号值和数字打成问号");
+        return body;
+    }
+
+    /**
+     * 经 MyBatis 查商品。SQL 自己休眠，默认阈值下也会上报，并带上 Mapper 方法名。
+     *
+     * @param ms 休眠毫秒，默认 600
+     * @return 商品行与期望标签
+     */
+    @GetMapping("/mapper")
+    public Map<String, Object> mapper(@RequestParam(value = "ms", defaultValue = "600") long ms) {
+        int wait = (int) Math.max(1L, Math.min(ms, 5000L));
+        List<Map<String, Object>> rows = demoItemMapper.findAllSlow(wait);
+        Map<String, Object> body = new HashMap<>();
+        body.put("scenario", "mapper");
+        body.put("sleptMs", wait);
+        body.put("rows", rows);
+        body.put("hint", "期望 JDBC Span 标签 db.mapper=DemoItemMapper.findAllSlow，db.mapper.id 为完整方法路径");
         return body;
     }
 

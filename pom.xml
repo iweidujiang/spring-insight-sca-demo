@@ -32,7 +32,8 @@
         <spring.cloud.version>2025.0.0</spring.cloud.version>
         <spring.cloud.alibaba.version>2025.0.0.0</spring.cloud.alibaba.version>
         <!-- 本地联调：与 spring-insight 的 agent.version 对齐；SNAPSHOT 先在本仓 mvn install -->
-        <spring.insight.agent.version>0.8.1-SNAPSHOT</spring.insight.agent.version>
+        <spring.insight.agent.version>0.9.0-SNAPSHOT</spring.insight.agent.version>
+        <mybatis-spring-boot.version>3.0.4</mybatis-spring-boot.version>
     </properties>
 
     <dependencyManagement>
