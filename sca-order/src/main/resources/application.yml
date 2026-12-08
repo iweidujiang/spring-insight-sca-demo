@@ -40,6 +40,11 @@ spring:
 server:
   port: 18081
 
+# 业务日志带上和链路详情相同的编号（Agent 默认写入；可关 spring.insight.mdc-enabled）
+logging:
+  pattern:
+    level: "%5p [traceId=%X{traceId:-}]"
+
 # RestClient 造数直连商品服务
 demo:
   product-base-url: http://127.0.0.1:18082

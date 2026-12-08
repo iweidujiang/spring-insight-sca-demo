@@ -111,7 +111,7 @@ docker compose --env-file .env --env-file .env.ports --profile traffic up -d
 |------|-----|
 | **Insight 控制台**（外部） | http://localhost:9966/ |
 | 业务网关 | http://localhost:8080/ |
-| 造数 | http://localhost:8080/order/create?userId=1&productId=1 |
+| 造数 | http://localhost:8080/order/create?userId=1&productId=1 （订单服务日志含同一条链路编号，形如 `traceId=...`） |
 | RestTemplate 造数 | http://localhost:8080/order/ping-rt?productId=1 （CLIENT `component=RestTemplate`，`remoteService=sca-product`） |
 | RestClient 造数 | http://localhost:8080/order/ping-rc?productId=1 （CLIENT `component=RestClient`；直连时 remoteService 为 host） |
 | OkHttp 造数 | http://localhost:8080/order/ping-okhttp?productId=1 （CLIENT `component=OkHttp`；直连商品服务，remoteService 为 host） |
