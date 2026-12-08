@@ -1,6 +1,8 @@
 package io.github.iweidujiang.scaorder.config;
 
 import okhttp3.OkHttpClient;
+
+import java.net.http.HttpClient;
 import org.springframework.boot.web.client.RestTemplateBuilder;
 import org.springframework.cloud.client.loadbalancer.LoadBalanced;
 import org.springframework.context.annotation.Bean;
@@ -51,5 +53,15 @@ public class DemoHttpClientConfiguration {
     @Bean
     public OkHttpClient okHttpClient() {
         return new OkHttpClient();
+    }
+
+    /**
+     * JDK HttpClient：必须作为 Spring Bean 创建，出站调用才会进入链路。
+     *
+     * @return 客户端
+     */
+    @Bean
+    public HttpClient jdkHttpClient() {
+        return HttpClient.newHttpClient();
     }
 }

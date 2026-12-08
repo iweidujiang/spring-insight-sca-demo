@@ -14,6 +14,10 @@ import org.springframework.web.client.RestTemplate;
 
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 
 /**
  * ┌───────────────────────────────────────────────
@@ -44,6 +48,9 @@ public class OrderController {
 
     @Autowired
     private OkHttpClient okHttpClient;
+
+    @Autowired
+    private HttpClient jdkHttpClient;
 
     /** RestClient 造数直连基址（默认本机 product 端口） */
     @Value("${demo.product-base-url:http://127.0.0.1:18082}")
@@ -109,6 +116,25 @@ public class OrderController {
             String body = response.body() != null ? response.body().string() : "";
             return "okhttp-price=" + body + ",status=" + response.code();
         }
+    }
+
+    /**
+     * JDK HttpClient 出站造数：直连商品服务，链路里应有客户端调用。
+     *
+     * @param productId 商品 ID
+     * @return 状态与响应体
+     * @throws IOException          调用失败
+     * @throws InterruptedException 调用被中断
+     */
+    @GetMapping("/ping-jdkhttp")
+    public String pingJdkHttp(@RequestParam(value = "productId", defaultValue = "1") Long productId)
+            throws IOException, InterruptedException {
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(productBaseUrl + "/product/price/" + productId))
+                .GET()
+                .build();
+        HttpResponse<String> response = jdkHttpClient.send(request, HttpResponse.BodyHandlers.ofString());
+        return "jdkhttp-price=" + response.body() + ",status=" + response.statusCode();
     }
 
     /**
