@@ -6,9 +6,13 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.*;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.Response;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestTemplate;
 
+import java.io.IOException;
 import java.math.BigDecimal;
 
 /**
@@ -37,6 +41,9 @@ public class OrderController {
 
     @Autowired
     private RestClient restClient;
+
+    @Autowired
+    private OkHttpClient okHttpClient;
 
     /** RestClient 造数直连基址（默认本机 product 端口） */
     @Value("${demo.product-base-url:http://127.0.0.1:18082}")
@@ -84,6 +91,24 @@ public class OrderController {
                 .retrieve()
                 .body(BigDecimal.class);
         return "rc-price=" + price;
+    }
+
+    /**
+     * OkHttp 出站造数：直连商品服务，链路里应有客户端调用。
+     *
+     * @param productId 商品 ID
+     * @return 状态与响应体
+     * @throws IOException 调用失败
+     */
+    @GetMapping("/ping-okhttp")
+    public String pingOkHttp(@RequestParam(value = "productId", defaultValue = "1") Long productId) throws IOException {
+        Request request = new Request.Builder()
+                .url(productBaseUrl + "/product/price/" + productId)
+                .build();
+        try (Response response = okHttpClient.newCall(request).execute()) {
+            String body = response.body() != null ? response.body().string() : "";
+            return "okhttp-price=" + body + ",status=" + response.code();
+        }
     }
 
     /**

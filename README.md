@@ -114,6 +114,7 @@ docker compose --env-file .env --env-file .env.ports --profile traffic up -d
 | 造数 | http://localhost:8080/order/create?userId=1&productId=1 |
 | RestTemplate 造数 | http://localhost:8080/order/ping-rt?productId=1 （CLIENT `component=RestTemplate`，`remoteService=sca-product`） |
 | RestClient 造数 | http://localhost:8080/order/ping-rc?productId=1 （CLIENT `component=RestClient`；直连时 remoteService 为 host） |
+| OkHttp 造数 | http://localhost:8080/order/ping-okhttp?productId=1 （CLIENT `component=OkHttp`；直连商品服务，remoteService 为 host） |
 | JDBC 慢查询 | http://localhost:8080/call-jdbc-slow?ms=600 （order→user H2；亦支持 `/order/jdbc-slow`） |
 | JDBC 错误 | http://localhost:8080/call-jdbc-error （亦支持 `/order/jdbc-error`） |
 | JDBC 快查询 | http://localhost:8080/call-jdbc-fast （默认阈值下无 JDBC Span） |
@@ -313,6 +314,7 @@ curl -sS http://localhost:9966/api/v1/health
 
 - http://localhost:8080/order/create?userId=1&productId=1
 - http://localhost:8080/order/ping-rt?productId=1
+- http://localhost:8080/order/ping-okhttp?productId=1
 - http://localhost:8080/call-jdbc-slow?ms=600
 - http://localhost:8080/call-jdbc-mapper?ms=600
 - http://localhost:8080/call-redis-mix

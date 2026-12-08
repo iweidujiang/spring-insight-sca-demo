@@ -47,6 +47,13 @@
             <scope>test</scope>
         </dependency>
 
+        <!-- OkHttp 出站造数：客户端交给 Spring 容器后，链路里会出现客户端调用 -->
+        <dependency>
+            <groupId>com.squareup.okhttp3</groupId>
+            <artifactId>okhttp</artifactId>
+            <version>4.12.0</version>
+        </dependency>
+
         <!-- Rabbit 生产端追踪造数 -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
