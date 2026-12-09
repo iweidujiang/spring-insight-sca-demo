@@ -65,4 +65,8 @@ public interface UserFeignClient {
     /** Rabbit 最近成功消费（sca-user Listener） */
     @GetMapping("/user/rabbit/recent")
     Map<String, Object> rabbitRecent();
+
+    /** Kafka 最近成功消费（sca-user Listener） */
+    @GetMapping("/user/kafka/recent")
+    Map<String, Object> kafkaRecent();
 }

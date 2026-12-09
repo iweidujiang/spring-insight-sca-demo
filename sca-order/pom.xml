@@ -54,6 +54,12 @@
             <version>4.12.0</version>
         </dependency>
 
+        <!-- Kafka 生产端追踪造数：需本机或 compose 中的 Kafka -->
+        <dependency>
+            <groupId>org.springframework.kafka</groupId>
+            <artifactId>spring-kafka</artifactId>
+        </dependency>
+
         <!-- Rabbit 生产端追踪造数 -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

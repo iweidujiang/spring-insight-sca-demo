@@ -7,6 +7,12 @@ spring:
     port: ${SPRING_RABBITMQ_PORT:5673}
     username: ${SPRING_RABBITMQ_USERNAME:guest}
     password: ${SPRING_RABBITMQ_PASSWORD:guest}
+  kafka:
+    # IDE 本地：compose 默认把外部监听映到 19092，避免占本机 9092
+    bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS:127.0.0.1:19092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
   cloud:
     nacos:
       discovery:
@@ -26,6 +32,9 @@ spring:
     # Rabbit 生产追踪（需 Agent ≥ 0.8.0）
     rabbit-tracing-enabled: true
     rabbit-slow-threshold-ms: 0
+    # Kafka 生产追踪（默认关，Demo 已开；成功也上报）
+    kafka-tracing-enabled: true
+    kafka-slow-threshold-ms: 0
     micrometer-enabled: true
     diagnostic-logs: true
     jvm-metrics:

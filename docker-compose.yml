@@ -56,6 +56,34 @@ services:
       retries: 12
     networks: [demo-net]
 
+  # 避免占本机 9092；容器内走 INTERNAL 9092，IDE 走 EXTERNAL 19092
+  sca-demo-kafka:
+    image: apache/kafka:3.9.1
+    container_name: sca-demo-kafka
+    ports:
+      - "${KAFKA_HOST_PORT:-19092}:19092"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: INTERNAL://0.0.0.0:9092,EXTERNAL://0.0.0.0:19092,CONTROLLER://0.0.0.0:9093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://sca-demo-kafka:9092,EXTERNAL://127.0.0.1:${KAFKA_HOST_PORT:-19092}
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@127.0.0.1:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server 127.0.0.1:9092 >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 18
+      start_period: 25s
+    networks: [demo-net]
+
   sca-product:
     build:
       <<: *service-build
@@ -95,12 +123,15 @@ services:
       SPRING_DATA_REDIS_PORT: "6379"
       SPRING_RABBITMQ_HOST: sca-demo-rabbitmq
       SPRING_RABBITMQ_PORT: "5672"
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: sca-demo-kafka:9092
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
       sca-demo-redis:
         condition: service_started
       sca-demo-rabbitmq:
+        condition: service_healthy
+      sca-demo-kafka:
         condition: service_healthy
       sca-loyalty:
         condition: service_started
@@ -119,10 +150,13 @@ services:
       <<: *sca-env
       SPRING_RABBITMQ_HOST: sca-demo-rabbitmq
       SPRING_RABBITMQ_PORT: "5672"
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: sca-demo-kafka:9092
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
       sca-demo-rabbitmq:
+        condition: service_healthy
+      sca-demo-kafka:
         condition: service_healthy
       sca-user:
         condition: service_started

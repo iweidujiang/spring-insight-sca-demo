@@ -28,6 +28,15 @@ spring:
       simple:
         # 故意失败消息不无限重投
         default-requeue-rejected: false
+  kafka:
+    bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS:127.0.0.1:19092}
+    consumer:
+      group-id: sca-demo-user
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    listener:
+      missing-topics-fatal: false
   cloud:
     nacos:
       discovery:
@@ -50,6 +59,9 @@ spring:
     # Rabbit 消费追踪（需 Agent ≥ 0.8.0）
     rabbit-tracing-enabled: true
     rabbit-slow-threshold-ms: 0
+    # Kafka 消费追踪（默认关，Demo 已开）
+    kafka-tracing-enabled: true
+    kafka-slow-threshold-ms: 0
     micrometer-enabled: true
     diagnostic-logs: true
     jvm-metrics:

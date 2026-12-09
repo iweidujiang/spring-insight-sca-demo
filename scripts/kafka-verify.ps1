@@ -1,0 +1,17 @@
+﻿# Kafka 生产/消费追踪造数（SCA demo）。需 Kafka + 网关/order/user + insight-server；宿主机网关默认 8080
+$ErrorActionPreference = "Stop"
+$base = if ($env:GATEWAY_BASE) { $env:GATEWAY_BASE } else { "http://localhost:8080" }
+Write-Host "Gateway base: $base"
+Write-Host "--- roundtrip (produce + consume, same Trace) ---"
+curl.exe -sS "$base/call-kafka-roundtrip"
+Write-Host ""
+Write-Host "--- publish only ---"
+curl.exe -sS "$base/call-kafka-publish"
+Write-Host ""
+Write-Host "--- consume error ---"
+curl.exe -sS "$base/call-kafka-error"
+Write-Host ""
+Write-Host "约 5 秒后打开控制台 http://localhost:9966/ 核对链路瀑布："
+Write-Host "  - 订单服务 CLIENT / KAFKA（KAFKA PRODUCE sca.demo.orders）"
+Write-Host "  - 用户服务 CONSUMER / KAFKA（KAFKA CONSUME sca.demo.orders），同一 TraceId"
+Write-Host "  - 错误接口的消费调用为 KAFKA_ERROR"

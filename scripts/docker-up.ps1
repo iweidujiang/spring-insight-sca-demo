@@ -15,6 +15,7 @@ param(
     [int]$OrderPrefer = 8081,
     [int]$RabbitPrefer = 5673,
     [int]$RabbitMgmtPrefer = 15673,
+    [int]$KafkaPrefer = 19092,
     [int]$SearchSpan = 40
 )
 
@@ -60,6 +61,7 @@ $gatewayPort = Find-FreePort $GatewayPrefer $reserved
 $orderPort = Find-FreePort $OrderPrefer $reserved
 $rabbitPort = Find-FreePort $RabbitPrefer $reserved
 $rabbitMgmtPort = Find-FreePort $RabbitMgmtPrefer $reserved
+$kafkaPort = Find-FreePort $KafkaPrefer $reserved
 
 $portsFile = Join-Path $Root ".env.ports"
 $lines = @(
@@ -68,6 +70,7 @@ $lines = @(
     "ORDER_HOST_PORT=$orderPort"
     "RABBITMQ_HOST_PORT=$rabbitPort"
     "RABBITMQ_MGMT_HOST_PORT=$rabbitMgmtPort"
+    "KAFKA_HOST_PORT=$kafkaPort"
 )
 $lines | Set-Content -Path $portsFile -Encoding Ascii
 
@@ -75,10 +78,12 @@ Write-Host "Host port mapping:"
 Write-Host ("  sca-gateway     http://localhost:{0}/" -f $gatewayPort)
 Write-Host ("  sca-order       http://localhost:{0}/" -f $orderPort)
 Write-Host ("  rabbitmq AMQP   localhost:{0}  (mgmt :{1})" -f $rabbitPort, $rabbitMgmtPort)
+Write-Host ("  kafka EXTERNAL  localhost:{0}" -f $kafkaPort)
 Write-Host "  insight-server  http://localhost:9966/  (external; start separately)"
 
 if ($gatewayPort -ne $GatewayPrefer -or $orderPort -ne $OrderPrefer `
-        -or $rabbitPort -ne $RabbitPrefer -or $rabbitMgmtPort -ne $RabbitMgmtPrefer) {
+        -or $rabbitPort -ne $RabbitPrefer -or $rabbitMgmtPort -ne $RabbitMgmtPrefer `
+        -or $kafkaPort -ne $KafkaPrefer) {
     Write-Host "Preferred ports were busy; switched automatically (see .env.ports)" -ForegroundColor Yellow
 }
 

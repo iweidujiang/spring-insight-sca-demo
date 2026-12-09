@@ -43,6 +43,12 @@
             <artifactId>spring-boot-starter-data-redis</artifactId>
         </dependency>
 
+        <!-- Kafka 消费端追踪造数：需本机或 compose 中的 Kafka -->
+        <dependency>
+            <groupId>org.springframework.kafka</groupId>
+            <artifactId>spring-kafka</artifactId>
+        </dependency>
+
         <!-- Rabbit 消费端追踪造数：需本机或 compose 中的 RabbitMQ -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

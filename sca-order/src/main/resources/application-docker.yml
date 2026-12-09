@@ -4,6 +4,8 @@ spring:
     port: ${SPRING_RABBITMQ_PORT:5672}
     username: ${SPRING_RABBITMQ_USERNAME:guest}
     password: ${SPRING_RABBITMQ_PASSWORD:guest}
+  kafka:
+    bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS:sca-demo-kafka:9092}
   cloud:
     nacos:
       discovery:
@@ -20,6 +22,8 @@ spring:
     context-propagation-enabled: true
     rabbit-tracing-enabled: true
     rabbit-slow-threshold-ms: 0
+    kafka-tracing-enabled: true
+    kafka-slow-threshold-ms: 0
     micrometer-enabled: true
     diagnostic-logs: true
     jvm-metrics:

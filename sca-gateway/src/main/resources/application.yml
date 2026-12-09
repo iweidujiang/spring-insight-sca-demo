@@ -30,6 +30,10 @@ spring:
               uri: lb://sca-order
               predicates:
                 - Path=/call-rabbit-**
+            - id: order-call-kafka
+              uri: lb://sca-order
+              predicates:
+                - Path=/call-kafka-**
             - id: order-call-http
               uri: lb://sca-order
               predicates:

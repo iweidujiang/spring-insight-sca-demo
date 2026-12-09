@@ -125,6 +125,8 @@ docker compose --env-file .env --env-file .env.ports --profile traffic up -d
 | Redis GET / SET / HGET | http://localhost:8080/call-redis-get 等；错误：http://localhost:8080/call-redis-error |
 | Rabbit 生产+消费 | http://localhost:8080/call-rabbit-roundtrip （order 生产 → user Listener；同 Trace） |
 | Rabbit 仅生产 / 错误消费 | http://localhost:8080/call-rabbit-publish 、http://localhost:8080/call-rabbit-error |
+| Kafka 生产+消费 | http://localhost:8080/call-kafka-roundtrip （order 生产 → user 监听；同 Trace） |
+| Kafka 仅生产 / 错误消费 | http://localhost:8080/call-kafka-publish 、http://localhost:8080/call-kafka-error |
 | HTTP 失败（告警造数） | http://localhost:8080/call-http-error （sca-order 500，抬高错误率） |
 | HTTP 成功（告警恢复） | http://localhost:8080/call-http-ok |
 | 告警 Webhook 收件箱 | http://localhost:8080/insight-alert/webhook （网关或 order，POST）；查看：http://localhost:8080/insight-alert/recent |
@@ -213,6 +215,30 @@ IDE 本地默认连 `127.0.0.1:5673`（与 compose 映射一致）；也可只�
 
 快捷脚本：`scripts/rabbit-verify.ps1`。
 
+### Kafka 追踪（order 生产 → user 消费）
+
+**sca-order** / **sca-user** 依赖 `spring-kafka`，并开启：
+
+```yaml
+spring.insight.kafka-tracing-enabled: true
+spring.insight.kafka-slow-threshold-ms: 0   # 生产成功也上报；消费入口始终尝试上报
+```
+
+主题 `sca.demo.orders`，消费组 `sca-demo-user`。用户服务按单条消息监听，可接上生产端的追踪头。以 `FAIL:` 开头的消息会让消费失败，且不再重试。
+
+Compose 服务名为 **`sca-demo-kafka`**（宿主机默认 `19092`，避免占用本机 `9092`）。容器内 order/user 连 `sca-demo-kafka:9092`。  
+IDE 本地默认连 `127.0.0.1:19092`；也可只起 Kafka：`docker compose up -d sca-demo-kafka`。
+
+| 场景 | 地址 | 期望 |
+|------|------|------|
+| 生产+消费同 Trace | http://localhost:8080/call-kafka-roundtrip | order：`CLIENT` / `KAFKA`（`KAFKA PRODUCE sca.demo.orders`）；user：`CONSUMER` / `KAFKA`（`KAFKA CONSUME sca.demo.orders`）；**同一 TraceId**；响应 `consumed=true` |
+| 仅生产 | http://localhost:8080/call-kafka-publish | order CLIENT；稍后 user CONSUMER；可查 http://localhost:8080/user/kafka/recent |
+| 消费失败 | http://localhost:8080/call-kafka-error | user CONSUMER 为 ERROR / `KAFKA_ERROR` |
+
+约 5 秒后打开该请求的链路瀑布核对。按 Topic 汇总还在后续控制台能力里，这一步先看瀑布。
+
+快捷脚本：`scripts/kafka-verify.ps1`。
+
 ### 告警历史造数（触发 / 恢复 / 冷却结束）
 
 父 POM 已对齐 `spring.insight.agent.version=0.9.0-SNAPSHOT`（与 spring-insight `agent.version` 一致；SNAPSHOT 先在 insight 仓 `mvn install`）。
@@ -246,6 +272,7 @@ IDE 本地默认连 `127.0.0.1:5673`（与 compose 映射一致）；也可只�
 | sca-order | 8081 | `ORDER_HOST_PORT` | 可直连 |
 | sca-demo-redis | 6380 | `REDIS_HOST_PORT` | 容器内 6379、无密码；宿主机默认 6380 |
 | sca-demo-rabbitmq | 5673 / 15673 | `RABBITMQ_HOST_PORT` / `RABBITMQ_MGMT_HOST_PORT` | AMQP / 管理台；容器内 5672、15672 |
+| sca-demo-kafka | 19092 | `KAFKA_HOST_PORT` | 宿主机外部监听；容器内 order/user 用 `sca-demo-kafka:9092` |
 | nacos-standalone（外部） | 38848 等 | — | 本机自行维护 |
 
 容器内端口不变（gateway `18080`、order `18081` 等）；仅映射到本机的端口可换。
@@ -289,8 +316,9 @@ spring:
   insight:
     server-url: http://localhost:9966
     # Docker profile 默认 host.docker.internal:9966，可由 INSIGHT_SERVER_URL 覆盖
-    # JDBC / Redis / Rabbit 追踪在真正访问库/缓存/MQ 的服务打开（本工程 user + order）
+    # JDBC / Redis / Rabbit / Kafka 追踪在真正访问这些资源的服务打开（本工程 user + order）
     rabbit-tracing-enabled: true   # order 生产、user 消费；默认关，Demo 已开
+    kafka-tracing-enabled: true    # order 生产、user 消费；默认关，Demo 已开
     jvm-metrics:
       enabled: true   # 上报堆/GC/线程；服务详情页可看曲线
 ```
@@ -321,6 +349,7 @@ curl -sS http://localhost:9966/api/v1/health
 - http://localhost:8080/call-jdbc-mapper?ms=600
 - http://localhost:8080/call-redis-mix
 - http://localhost:8080/call-rabbit-roundtrip
+- http://localhost:8080/call-kafka-roundtrip
 
 5. **控制台核对**：打开 http://localhost:9966/  
    - 仪表盘 / 拓扑有 `sca-order`、`sca-user` 等  
@@ -328,6 +357,7 @@ curl -sS http://localhost:9966/api/v1/health
    - **缓存**页「按命令」可见 GET / SET / HGET 等（需 Redis 已起）  
    - **消息**页有 Rabbit KPI / 按目的地（需 RabbitMQ 已起）；**拓扑**只有业务服务，不出现交换机 / 队列  
    - Rabbit roundtrip 对应 Trace 含 order `CLIENT` 与 user `CONSUMER`（同 TraceId）  
+   - Kafka roundtrip 对应 Trace 含 order `CLIENT`/`KAFKA` 与 user `CONSUMER`/`KAFKA`（同 TraceId；需 Kafka 已起）  
 
 6. **JVM 曲线**（需 `jvm-metrics.enabled=true`，本工程各服务已开）：  
    - 控制台进入 **服务详情**（如 `sca-order`）  
