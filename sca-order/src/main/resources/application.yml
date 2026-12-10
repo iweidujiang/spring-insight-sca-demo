@@ -23,6 +23,7 @@ spring:
   insight:
     # ---- Agent 本地联调：全部打开，与 compose.dev 默认 Token 对齐 ----
     enabled: true
+    env: dev
     server-url: http://localhost:9966
     # service-name 默认取 spring.application.name=sca-order
     ingest-token: change-me

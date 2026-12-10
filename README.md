@@ -127,6 +127,8 @@ docker compose --env-file .env --env-file .env.ports --profile traffic up -d
 | Rabbit 仅生产 / 错误消费 | http://localhost:8080/call-rabbit-publish 、http://localhost:8080/call-rabbit-error |
 | Kafka 生产+消费 | http://localhost:8080/call-kafka-roundtrip （order 生产 → user 监听；同 Trace） |
 | Kafka 仅生产 / 错误消费 | http://localhost:8080/call-kafka-publish 、http://localhost:8080/call-kafka-error |
+| 环境 dev | http://localhost:8080/call-env-dev （网关 + 订单 + 商品，都是 dev） |
+| 环境 prod | http://localhost:8080/call-env-prod （网关不带环境；用户 + 积分是 prod） |
 | HTTP 失败（告警造数） | http://localhost:8080/call-http-error （sca-order 500，抬高错误率） |
 | HTTP 成功（告警恢复） | http://localhost:8080/call-http-ok |
 | 告警 Webhook 收件箱 | http://localhost:8080/insight-alert/webhook （网关或 order，POST）；查看：http://localhost:8080/insight-alert/recent |
@@ -139,6 +141,22 @@ curl -sS "http://localhost:9966/api/v1/ui/dependencies"
 ```
 
 造数后约等 5 秒（Agent 异步批量上报）再刷新控制台。
+
+### 两个环境（顶栏筛选）
+
+| 服务 | 环境 |
+|------|------|
+| 网关 | 不带。它的调用只出现在「全部」 |
+| 订单、商品 | `dev` |
+| 用户、积分 | `prod` |
+
+| 场景 | 地址 | 期望 |
+|------|------|------|
+| 只看 dev | http://localhost:8080/call-env-dev | 订单调用商品；响应 `env=dev`。顶栏选 dev 能看到这条链路和订单→商品；选 prod 看不到 |
+| 只看 prod | http://localhost:8080/call-env-prod | 用户调用积分；响应 `env=prod`。顶栏选 prod 能看到这条链路和用户→积分；选 dev 看不到 |
+| 两边都有 | http://localhost:8080/order/create?userId=1&productId=1 | 同一条链路里订单是 dev、用户是 prod，选哪边都会留下它 |
+
+IDE 直连网关时把主机端口换成 `18080`。需要当前代码里的顶栏筛选时，监测中心用本仓开发线启动，不要用已发布的 `2.3.0`。
 
 ### JDBC 追踪（sca-user 内置 H2）
 

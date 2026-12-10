@@ -38,6 +38,14 @@ spring:
               uri: lb://sca-order
               predicates:
                 - Path=/call-http-**
+            - id: order-call-env-dev
+              uri: lb://sca-order
+              predicates:
+                - Path=/call-env-dev
+            - id: user-call-env-prod
+              uri: lb://sca-user
+              predicates:
+                - Path=/call-env-prod
             - id: insight-alert-webhook
               uri: lb://sca-order
               predicates:
@@ -56,6 +64,8 @@ spring:
                 - Path=/loyalty/**
   insight:
     enabled: true
+    # 不写 env：网关自己的调用不带环境名，只在控制台「全部」里。
+    # 订单、商品是 dev，用户、积分是 prod，便于顶栏把两边分开。
     server-url: http://localhost:9966
     ingest-token: change-me
     sample-rate: 1.0
